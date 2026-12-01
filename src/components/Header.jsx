@@ -10,6 +10,7 @@ export default function Header({
   onSelectDoctor,
   onEditDoctor,
   onHistory,
+  accountMenu,
 }) {
   return (
     <header>
@@ -53,6 +54,7 @@ export default function Header({
           onChange={(e) => onQueryChange(e.target.value)}
         />
       </div>
+      {accountMenu}
     </header>
   );
 }

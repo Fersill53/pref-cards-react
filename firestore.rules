@@ -1,24 +1,73 @@
 rules_version = '2';
 
-// OPEN ACCESS: anyone who has the site's address can read, change and delete
-// every card. There is no sign-in. To lock this down later, add Firebase
-// Authentication and replace "if true" with a check on request.auth.
+// Signed-in, approved team members only. People create their own account from
+// the sign-in screen; it starts as "pending" and an admin approves it in the app.
+// The first account ever created becomes the admin (see meta/bootstrap below).
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function approved() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().status == 'approved';
+    }
+    function isAdmin() {
+      return approved() && profile().role == 'admin';
+    }
+
+    // One profile per person: name, email, status (pending/approved/removed), role.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Signing up: your own profile, waiting for approval.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'status', 'role', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role == 'editor';
+
+      // The very first account: approved admin, only while no admin has been
+      // claimed, and only together with creating the meta/bootstrap marker.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == 'approved'
+        && request.resource.data.role == 'admin'
+        && !exists(/databases/$(database)/documents/meta/bootstrap)
+        && getAfter(/databases/$(database)/documents/meta/bootstrap).data.adminUid == uid;
+
+      // Admins approve, remove and change roles. People can change only their own name.
+      allow update: if isAdmin()
+        || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']));
+    }
+
+    // Records that the first admin has been claimed. Written once, never changed.
+    match /meta/bootstrap {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /meta/{docId} {
+      allow read, write: if approved() && docId != 'bootstrap';
+    }
+
     match /doctors/{doctorId} {
-      allow read, write: if true;
+      allow read, write: if approved();
 
       // Earlier versions of this doctor, for history and restore.
       match /versions/{versionId} {
-        allow read, write: if true;
+        allow read, write: if approved();
       }
     }
+
     // Deleted doctors, kept for 30 days so they can be restored.
     match /deletedDoctors/{doctorId} {
-      allow read, write: if true;
-    }
-    match /meta/{docId} {
-      allow read, write: if true;
+      allow read, write: if approved();
     }
   }
 }

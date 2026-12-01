@@ -52,7 +52,10 @@ export default function HistoryDialog({ doctor, listVersions, onRestore, onClose
             <li key={version.id} className="history-item">
               <div className="history-text">
                 <div className="history-summary">{version.summary}</div>
-                <div className="history-when">{formatWhen(version.savedAt)}</div>
+                <div className="history-when">
+                  {formatWhen(version.savedAt)}
+                  {version.by && ` · ${version.by}`}
+                </div>
               </div>
               <button type="button" className="btn btn-sm" onClick={() => restore(version)}>
                 Restore to before

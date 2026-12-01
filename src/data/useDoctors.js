@@ -16,6 +16,7 @@ import { loadState, normalizeDoctor, saveState } from '../utils/storage.js';
 import { describeChange, isSameDoctor } from '../utils/history.js';
 
 // Both versions return:
+// account (from useAuth) names who made each change in history.
 //   doctors           every doctor, in display order
 //   ready, error
 //   saveDoctor(doctor, summary?)   adds the doctor if its id is new, otherwise replaces it
@@ -36,7 +37,7 @@ const TRASH_DAYS = 30;
 //
 // Every save first copies the doctor as it was into doctors/<id>/versions, so any
 // change can be rolled back. Deleted doctors go to "deletedDoctors" (the trash).
-function useCloudDoctors() {
+function useCloudDoctors(account) {
   const [doctors, setDoctors] = useState([]);
   const [deletedDoctors, setDeletedDoctors] = useState([]);
   const [ready, setReady] = useState(false);
@@ -97,6 +98,7 @@ function useCloudDoctors() {
       batch.set(doc(versionsOf(doctor.id)), {
         savedAt: Date.now(),
         summary: summary ?? describeChange(prev, doctor),
+        by: account?.name ?? null,
         doctor: prev,
       });
     }
@@ -110,7 +112,11 @@ function useCloudDoctors() {
     const prev = doctorsRef.current.find((d) => d.id === id);
     if (!prev) return;
     const batch = writeBatch(db);
-    batch.set(doc(db, 'deletedDoctors', id), { deletedAt: Date.now(), doctor: prev });
+    batch.set(doc(db, 'deletedDoctors', id), {
+      deletedAt: Date.now(),
+      by: account?.name ?? null,
+      doctor: prev,
+    });
     batch.delete(doc(db, 'doctors', id));
     batch.commit().catch(setError);
   }

@@ -45,7 +45,7 @@ function CaseLink({ doctor, c, detail }) {
   );
 }
 
-export default function Home({ doctors, deletedDoctors, onAddDoctor, onRestoreDeleted }) {
+export default function Home({ doctors, deletedDoctors, onAddDoctor, onRestoreDeleted, accountMenu }) {
   const [query, setQuery] = useState('');
 
   // Every case from every doctor, with its searchable text.
@@ -75,6 +75,7 @@ export default function Home({ doctors, deletedDoctors, onAddDoctor, onRestoreDe
     <div className="home">
       <section className="hero">
         <div className="hero-inner">
+          {accountMenu && <div className="hero-account">{accountMenu}</div>}
           <div className="hero-eyebrow">OR reference · {plural(doctors.length, 'surgeon')}</div>
           <h1 className="hero-title">Surgical Preference Cards</h1>
           <p className="hero-sub">
@@ -198,6 +199,7 @@ export default function Home({ doctors, deletedDoctors, onAddDoctor, onRestoreDe
                         <span className="result-detail">
                           {plural(entry.doctor.cases.length, 'case')} · deleted{' '}
                           {formatWhen(entry.deletedAt)}
+                          {entry.by && ` by ${entry.by}`}
                         </span>
                       </span>
                       <button

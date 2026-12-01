@@ -21,6 +21,7 @@ export default function DoctorPage({
   historySupported,
   listVersions,
   onRestoreVersion,
+  accountMenu,
 }) {
   const [query, setQuery] = useState('');
   // Only one card is open at a time: its body overlays the cards below it.
@@ -137,6 +138,7 @@ export default function DoctorPage({
         onSelectDoctor={(id) => navigate(doctorPath(id))}
         onEditDoctor={() => setEditing({ type: 'doctor' })}
         onHistory={listVersions ? () => setEditing({ type: 'history' }) : null}
+        accountMenu={accountMenu}
       />
       <GlobalNotes notes={doctor.globalNotes} onEdit={() => setEditing({ type: 'notes' })} />
       {showLegend && (
