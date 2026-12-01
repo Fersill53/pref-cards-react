@@ -49,8 +49,10 @@ function useCloudDoctors(account) {
     let unsubscribers = [];
     let cancelled = false;
 
+    // Seeding only matters for a brand-new, empty database, so a failure here
+    // shouldn't stop the cards from loading.
     seedIfEmpty()
-      .catch(setError)
+      .catch((err) => console.warn('Seeding skipped:', err))
       .finally(() => {
         if (cancelled) return;
         unsubscribers = [

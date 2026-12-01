@@ -78,8 +78,13 @@ function useFirebaseAuth() {
     setProfile(undefined);
     return onSnapshot(
       doc(db, 'users', user.uid),
+      // Also fires when a pending write is confirmed, so the check below can wait for it.
+      { includeMetadataChanges: true },
       (snapshot) => {
         if (snapshot.exists()) {
+          // Wait until the database has confirmed a just-created profile; before
+          // that the rules don't know this person is approved yet.
+          if (snapshot.metadata.hasPendingWrites) return;
           setProfile({ uid: user.uid, ...snapshot.data() });
         } else if (!snapshot.metadata.fromCache && creating.current !== user.uid) {
           // A new account (or one whose profile never got written): create it once.
